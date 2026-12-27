@@ -45,7 +45,7 @@ export function ChildSheet({ book, state, place, explorer }) {
 
 function Address({ book, state, place, owes }) {
   const address = book.headcount.address(state.trip, place);
-  const command = `stellar contract invoke --network testnet --source YOU --id ${book.xlm} -- transfer --from YOU --to ${address} --amount ${owes}`;
+  const command = `stellar contract invoke --network testnet --source YOU --id ${state.plan.token} -- transfer --from YOU --to ${address} --amount ${owes}`;
   const link = `${location.origin}${location.pathname}?trip=${state.trip}&place=${place}`;
   return (
     <section class="address">

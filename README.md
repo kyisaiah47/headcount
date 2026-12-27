@@ -6,7 +6,7 @@
 
 [Play it](https://kyisaiah47.dev/hackathons/headcount/) (real testnet transactions, no wallet needed)
 
-A school trip costs 20 XLM a child, and the coach goes if enough places are paid. Every family gets its own payment address. Each payment is counted for the right child, by the contract, with no server to trust.
+A school trip costs 20 XLM a child, and the coach goes once the pot holds enough for the places it needs. Every family gets its own payment address. Each payment is counted for the right child, by the contract, with no server to trust.
 
 ## The problem
 
@@ -56,7 +56,7 @@ The contract tests start from a payment recorded on testnet, then try to break i
 There are two contracts, so others can use the first without the second:
 
 - **Postmark** proves that a token payment happened: who paid, which address, how much, and when. It holds no money and has no owner.
-- **Headcount** is the pot. It counts part payments, sends back anything that isn't owed, needs two agreed people to approve a payout to a payee fixed at the start, and returns each family's share if the trip is off.
+- **Headcount** is the pot. It counts part payments, sends back anything that isn't owed, pays only a payee fixed at the start, once as many agreed people approve as the plan says (two in the app), and returns each family's share if the trip is off.
 
 ## How to run
 
@@ -72,12 +72,14 @@ To check the rest:
 
 | Command | What it does | Needs |
 | --- | --- | --- |
-| `npm run test:js` | 23 unit tests, including a real recorded payment | Node |
+| `npm run test:js` | 26 unit tests, including a real recorded payment | Node |
 | `cargo test` | 39 contract tests, including forged receipts | Rust |
-| `npm run test:app` | Plays the whole app on testnet, about 2.5 minutes | Node |
+| `npm run test:app` | Plays the app’s whole flow on testnet, without a browser, about 3 minutes | Node |
 | `npm run rehearse` | Every contract path on testnet, about 2 minutes, prints each transaction | Node |
 | `npm run build:contracts` | Builds both contracts | Rust, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30 |
 | `npm run deploy` | Puts your own copy on testnet | the same |
+
+The contract tests run without the network’s cost limits. The rehearsal runs under the real ones.
 
 Rust comes from [rustup](https://rustup.rs); `rustup target add wasm32v1-none` adds the build target.
 
@@ -96,7 +98,7 @@ To pay a family from your own testnet account, open a child in the app and choos
 
 ## Who it is for
 
-Groups that pool money and don't want one person holding both the cash and the list: school trips, clubs, family events. The first to use it would be groups that already hold stablecoins, since most schools collect by card today. Any Stellar token works.
+Groups that pool money and don't want one person holding both the cash and the list: school trips, clubs, family events. The first to use it would be groups that already hold stablecoins, since most schools collect by card today. The contract takes any Stellar token. The demo uses test XLM.
 
 Postmark is for developers. Any contract that takes deposits by payment address can call `check` instead of running a watcher: invoices, rent, exchange deposits.
 

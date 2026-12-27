@@ -1,11 +1,12 @@
 // Plays the whole app flow without a browser, on testnet, and checks each
-// result: everyone pays, some get it wrong, a stranger pays from outside, the
-// page is reloaded, the coach firm is paid, and a second trip is called off.
+// result: everyone pays, some get it wrong, the page is reloaded, the coach firm
+// is paid, a stranger pays late from outside, and a second trip is called off.
 // Usage: npm run test:app
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { TripBook } from '../app/src/trip-book.js';
 import { XLM } from '../app/src/money.js';
+import { headline } from '../app/src/story.js';
 
 const network = JSON.parse(fs.readFileSync(new URL('../networks/testnet.json', import.meta.url)));
 const memory = () => {
@@ -22,6 +23,15 @@ const until = async (test) => {
   for (let i = 0; i < 90 && !test(); i += 1) await new Promise((done) => setTimeout(done, 1000));
   assert.ok(test());
 };
+
+async function payTheCoach(book) {
+  await book.askPayout();
+  await book.approve('teacher');
+  assert.equal(book.state.payout.done, false);
+  await book.approve('parent');
+  assert.equal(book.state.payout.done, true);
+  assert.equal(book.left(), 0n);
+}
 
 async function goes() {
   const storage = memory();
@@ -53,21 +63,19 @@ async function goes() {
   assert.deepEqual(paid(again), [20, 20, 20, 20, 20, 20, 20, 0]);
   ok('second round: the rest pay, Hugo does not');
 
+  await again.payTheOrganiser();
+  assert.match(again.state.selfPay, /not agreed/);
+  await payTheCoach(again);
+  ok('the organiser cannot pay themselves; two approvals pay the coach firm');
+
   const stranger = await again.chain.newFundedAccount();
   await again.chain.pay(stranger, again.xlm, again.headcount.address(again.state.trip, 8), 20n * XLM);
   await until(() => paid(again)[7] === 20);
-  ok('a payment from an outside account is noticed and counted');
-
-  await again.payTheOrganiser();
-  assert.match(again.state.selfPay, /not agreed/);
-  await again.askPayout();
-  await again.approve('teacher');
-  assert.equal(again.state.payout.done, false);
-  await again.approve('parent');
-  assert.equal(again.state.payout.done, true);
-  assert.equal(again.left(), 0n);
+  assert.match(headline(again.state).line, /^20 XLM came in later/);
+  ok('a late payment from an outside account is noticed and counted');
+  await payTheCoach(again);
   again.stop();
-  ok('the organiser cannot pay themselves; two approvals pay the coach firm');
+  ok('the late money goes to the coach firm too, again with two approvals');
 
   const visitor = new TripBook(network);
   await visitor.visit(again.state.trip);

@@ -16,9 +16,9 @@ export function Slip({ trouble, onStart }) {
       <div>
       <p>
         The Year 5 trip costs <Dial label="Price in XLM" value={price} min={5} max={100} step={5} onChange={setPrice} /> XLM
-        a child. It goes if{' '}
-        <Dial label="Places that must be paid" value={goal} min={1} max={CHILDREN.length} step={1} onChange={setGoal} />{' '}
-        of {CHILDREN.length} places are paid.
+        a child. It goes once the pot holds <b>{price * goal} XLM</b>, enough for{' '}
+        <Dial label="Places the pot must cover" value={goal} min={1} max={CHILDREN.length} step={1} onChange={setGoal} />{' '}
+        of {CHILDREN.length} places.
       </p>
       <p>
         Only <b>{COACH_FIRM}</b> can be paid, and only when <b>{TEACHER}</b> and <b>{PARENT}</b> both say yes.

@@ -13,6 +13,9 @@ const chain = new Chain(network);
 const headcount = new Headcount(chain);
 const xlm = Asset.native().contractId(network.passphrase);
 const XLM = 10_000_000n;
+// Postmark's own error numbers: see BAD_RECEIPT in lib/headcount.js.
+const DIFFERENT_RECORD = 4;
+const TOO_FEW_SIGNED = 9;
 const log = [];
 
 function note(step, { hash }, detail = '') {
@@ -85,9 +88,9 @@ const amyPays = async () => {
 
   const forged = Buffer.from(paid.receipt.outcome);
   forged[forged.length - 1] ^= 1;
-  await assert.rejects(headcount.handIn(amy, { ...paid.receipt, outcome: forged }, xlm));
+  await refused(DIFFERENT_RECORD, headcount.handIn(amy, { ...paid.receipt, outcome: forged }, xlm));
   const once = paid.receipt.vouches[0];
-  await assert.rejects(headcount.handIn(amy, { ...paid.receipt, vouches: [once, once] }, xlm));
+  await refused(TOO_FEW_SIGNED, headcount.handIn(amy, { ...paid.receipt, vouches: [once, once] }, xlm));
   console.log('ok  Forged amount and a repeated signature are refused');
 
   await payAndCheck('Paying a full place goes back', amy, place(1), 20n * XLM, 'already paid', 0n);

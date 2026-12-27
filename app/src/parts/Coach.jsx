@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createScene } from '../scene/scene.js';
-import { hasLeft, nameOf, sceneState, tagNote } from '../story.js';
+import { hasLeft, isMoving, nameOf, sceneState, tagNote } from '../story.js';
 
 const GOES_BACK = ['counted in part', 'wrong token', 'unknown place', 'late', 'already paid', 'too small'];
 
@@ -64,7 +64,7 @@ export function Coach({ state, picked, onPick }) {
             <button
               key={place}
               ref={(el) => (tags.current[i] = el)}
-              class={`tag ${picked === place ? 'picked' : ''} ${family.paid >= state.plan.price || family.refunded ? 'aboard' : ''}`}
+              class={`tag ${note ? '' : 'plain'} ${state.payments.some((p) => p.by === place && isMoving(p)) ? 'moving' : ''} ${picked === place ? 'picked' : ''} ${family.paid >= state.plan.price || family.refunded ? 'aboard' : ''}`}
               onClick={() => onPick(place)}
             >
               {nameOf(state, place)}

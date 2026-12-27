@@ -1,9 +1,11 @@
 import { COACH_FIRM, PARENT, TEACHER } from '../cast.js';
 import { amount } from '../money.js';
+import { openPayout } from '../story.js';
 
 /** The cheque: the organiser asks, two others sign, then the money goes. */
 export function PayoutSheet({ book, state }) {
-  const { payout, doing, selfPay, trouble } = state;
+  const { doing, selfPay, trouble } = state;
+  const payout = openPayout(state);
   return (
     <>
       <h2>Pay the coach firm</h2>

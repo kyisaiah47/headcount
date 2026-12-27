@@ -21,6 +21,13 @@ export function count({ families, plan, spent }) {
 
 export const hasLeft = (state) => Boolean(state.plan) && !state.calledOff && state.spent > 0n;
 
+/** Places whose money is still in the pot after the trip was called off. */
+export const stillOwed = (state) =>
+  state.calledOff ? state.families.flatMap((f, i) => (f.shares?.length ? [i + 1] : [])) : [];
+
+/** A payout that still needs signatures. */
+export const openPayout = (state) => (state.payout && !state.payout.done ? state.payout : null);
+
 /** The one big sentence in the sky, and a smaller one under it. */
 export function headline(state) {
   if (state.stage === 'slip') {
@@ -31,18 +38,23 @@ export function headline(state) {
   }
   if (state.stage === 'opening' || !state.plan) return { title: 'Getting the coach ready', line: `${state.doing ?? ''}…` };
 
-  const { collected, aboard, owing, on } = count(state);
+  const { collected, aboard, owing, on, left: inPot } = count(state);
   const goal = `${amount(collected)} of ${amount(state.plan.goal)} XLM`;
   if (state.calledOff) {
-    return state.doing
-      ? { title: 'The trip is off', line: `${state.doing}…` }
-      : { title: 'The trip is off', line: 'Each family got its share of the pot back.' };
+    const owed = stillOwed(state);
+    const line = state.doing
+      ? `${state.doing}…`
+      : owed.length
+        ? `Still to be paid back: ${owed.map((place) => nameOf(state, place)).join(', ')}.`
+        : 'Each family got its share of the pot back.';
+    return { title: 'The trip is off', line };
   }
   if (hasLeft(state)) {
+    if (inPot > 0n) return { title: 'Off they go', line: `${amount(inPot)} XLM came in later. It is still in the pot.` };
     const left = state.families.flatMap((f, i) => (f.paid < state.plan.price ? [nameOf(state, i + 1)] : []));
     return { title: 'Off they go', line: left.length ? missing(left) : 'Everyone paid. Everyone is on board.' };
   }
-  if (state.payout) {
+  if (openPayout(state)) {
     return state.payout.approvedBy.length
       ? { title: 'One more yes', line: `${COACH_FIRM} is paid when both have signed.` }
       : { title: 'Two people must say yes', line: 'The organiser cannot move the money alone.' };

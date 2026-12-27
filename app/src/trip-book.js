@@ -7,7 +7,7 @@ import { Inbox } from '../../lib/inbox.js';
 import { forgeAmount } from '../../lib/receipt.js';
 import { CHILDREN, FIRST_ROUND } from './cast.js';
 import { XLM, amount } from './money.js';
-import { nameOf } from './story.js';
+import { nameOf, stillOwed } from './story.js';
 
 const LOOK_EVERY_MS = 6000;
 const HELPERS = ['organiser', 'teacher', 'parent', 'coach', 'helper'];
@@ -80,7 +80,7 @@ export class TripBook {
     // A payment without a hash may still have gone through. If so, look() finds it.
     const payments = state.payments.filter((p) => p.hash).map((p) => ({ ...p, justNow: false }));
     this.set({ ...state, payments });
-    payments.filter((p) => p.step !== 'done').forEach((p) => this.collect(p));
+    onePerReceipt(payments.filter((p) => p.step !== 'done')).forEach((p) => this.collect(p));
     await this.refresh();
     this.watch();
     return true;
@@ -221,28 +221,50 @@ export class TripBook {
       this.change(id, { step: 'checking', headers: receipt.headers.length });
       const keys = this.keys[`family${by}`] ?? (await this.helper());
       const done = await this.inTurn(keys, () => this.headcount.handIn(keys, receipt, token));
-      const outcome = done.outcomes.find((o) => o.verdict !== 'seen before') ?? done.outcomes[0];
-      if (outcome.verdict === 'seen before') {
+      // One receipt can prove several payments, for this trip and for others.
+      for (const o of done.outcomes) {
+        if (o.trip !== this.state.trip) continue;
+        const settled = this.settle({ ...o, hash, place: o.family, checkHash: done.hash });
+        if (settled) this.change(settled, { justNow: true });
+      }
+      if (done.outcomes.some((o) => o.verdict === 'could not return')) {
+        throw new Error('The sender’s account would not take the money back. It can be tried again.');
+      }
+      if (this.payment(id).step !== 'done') {
         // Somebody else handed it in first. What they got is on the network.
         this.change(id, { step: 'signing' });
+        await this.looking;
+        this.from = Math.min(this.from, ledger);
         await this.look();
-      } else {
-        this.settle(id, { ...outcome, checkHash: done.hash });
-        this.change(id, { justNow: true });
       }
-      await this.refreshFamily(this.payment(id).place);
+      await this.refresh();
     } catch (e) {
       this.change(id, { step: 'failed', problem: plain(e, BAD_RECEIPT) });
     }
   }
 
-  settle(id, { verdict, counted, returned, checkHash }) {
-    this.change(id, { step: 'done', verdict, counted, returned, checkHash });
-    const { place, by, token } = this.payment(id);
+  /** Writes down what the contract did with one payment. Gives its id, or null if there is none to settle. */
+  settle(result) {
+    const payment = this.state.payments.find((p) => p.step !== 'done' && this.isResultOf(result, p));
+    if (!payment) return null;
+    const { id, place, by, token } = payment;
+    const { verdict, counted, returned, checkHash } = result;
+    this.change(id, { step: 'done', verdict, counted, returned, checkHash, problem: null });
     const did = [];
     if (counted) did.push(`counted ${this.money(counted, token)} for ${nameOf(this.state, place)}`);
     if (returned) did.push(`sent ${this.money(returned, token)} back${counted ? '' : ` to ${nameOf(this.state, by)}`}`);
     this.record(`The pot ${did.join(' and ')}`, checkHash);
+    return id;
+  }
+
+  /** The contract names the transaction and the place. The amounts tell apart payments that share both. */
+  isResultOf({ hash, place, verdict, counted, returned }, payment) {
+    return (
+      payment.hash === hash &&
+      payment.place === place &&
+      payment.amount === counted + returned &&
+      (verdict !== 'wrong token' || payment.token !== this.state.plan?.token)
+    );
   }
 
   money(units, token) {
@@ -300,21 +322,19 @@ export class TripBook {
     if (trip !== this.state.trip) return;
     const news = [];
     for (const found of payments) {
-      if (this.state.payments.some((p) => p.hash === found.hash)) continue;
+      // A payment made on this page is alone in its transaction, and has no event id.
+      if (this.state.payments.some((p) => p.hash === found.hash && (p.event ?? found.event) === found.event)) continue;
       const ours = this.familyOf(found.from);
       // The network can show a payment before this page has heard that it went through.
       if (this.state.payments.some((p) => p.step === 'sending' && p.by === ours)) continue;
-      news.push({ ...found, id: found.hash, by: ours ?? found.place, step: 'signing', outside: !ours });
+      news.push({ ...found, id: found.event, by: ours ?? found.place, step: 'signing', outside: !ours });
     }
     if (news.length) this.set({ payments: [...this.state.payments, ...news] });
-    for (const h of handled) {
-      const known = this.state.payments.find((p) => p.hash === h.hash);
-      if (known && known.step !== 'done') this.settle(known.id, { ...h, verdict: VERDICTS[h.verdict] });
-    }
+    for (const h of handled) this.settle({ ...h, verdict: VERDICTS[h.verdict] });
     // Look at the last few ledgers again: payments and checks can overlap.
     this.from = Math.max(this.from, next - 20);
     const waiting = news.map((p) => this.payment(p.id)).filter((p) => p.step !== 'done');
-    waiting.forEach((p) => this.collect(p));
+    onePerReceipt(waiting).forEach((p) => this.collect(p));
     if (news.length > waiting.length || handled.length) await this.refresh();
   }
 
@@ -377,18 +397,32 @@ export class TripBook {
       const off = await this.headcount.callOff(this.keys.organiser, trip);
       this.record('The trip was called off', off.hash);
       await this.refresh();
-      const places = this.state.families.flatMap((f, i) => (f.paid > 0n ? [i + 1] : []));
-      this.set({ doing: 'Sending the money home' });
-      await Promise.all(places.map((place) => this.refund(place)));
-      await this.refresh();
+      await this.refundAll();
     });
+  }
+
+  /** Tries again for every family whose money is still in the pot. */
+  sendHome() {
+    return this.act('Sending the money home', () => this.refundAll());
+  }
+
+  async refundAll() {
+    this.set({ doing: 'Sending the money home' });
+    // One refund that fails must not hide what happened to the others.
+    const tried = await Promise.allSettled(stillOwed(this.state).map((place) => this.refund(place)));
+    await this.refresh();
+    const failed = tried.find((t) => t.status === 'rejected');
+    if (failed) throw failed.reason;
   }
 
   async refund(place) {
     const keys = this.keys[`family${place}`];
     const back = await this.inTurn(keys, () => this.headcount.refund(keys, this.state.trip, place));
-    this.record(`${CHILDREN[place - 1].name}’s family got their money back`, back.hash);
-    await this.refreshFamily(place);
+    const name = CHILDREN[place - 1].name;
+    this.record(
+      back.value > 0n ? `${name}’s family got ${amount(back.value)} XLM back` : `${name}’s family could not be paid back yet`,
+      back.hash,
+    );
   }
 
   // ---- Shared ----
@@ -426,15 +460,14 @@ export class TripBook {
     this.set({ plan: now.plan, spent: now.spent, calledOff: now.called_off, families });
   }
 
-  async refreshFamily(place) {
-    if (place < 1 || place > this.state.families.length) return;
-    const fresh = await this.headcount.family(this.state.trip, place);
-    this.set({ families: this.state.families.map((f, i) => (i === place - 1 ? fresh : f)) });
-  }
-
   record(text, hash) {
     this.set({ records: [...this.state.records, { text, hash }] });
   }
+}
+
+/** Payments that share a transaction and a token share a receipt too. */
+function onePerReceipt(payments) {
+  return [...new Map(payments.map((p) => [`${p.hash} ${p.token}`, p])).values()];
 }
 
 /** An error in words that help. */
