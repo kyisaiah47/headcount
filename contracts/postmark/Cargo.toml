@@ -1,0 +1,21 @@
+[package]
+name = "postmark"
+description = "Checks a Stellar payment receipt against ledgers signed by validators"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+postmark-interface = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+stellar-xdr = { version = "30.0.0", features = ["std", "arbitrary"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+arbitrary = "1"

@@ -1,0 +1,9 @@
+{
+  "name": "headcount",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "dependencies": { "@stellar/stellar-sdk": "17.4.0" }
+}

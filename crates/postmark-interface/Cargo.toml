@@ -1,0 +1,9 @@
+[package]
+name = "postmark-interface"
+description = "Types and client for calling Postmark from another contract"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+soroban-sdk = { workspace = true }

@@ -1,0 +1,141 @@
+// A whole trip on testnet, with real transactions: eight ways to pay, a
+// payout, calling it off, refunds, and forged receipts. Takes under two minutes.
+// Every step is checked, and the hashes go to networks/rehearsal.json.
+// Usage: npm run rehearse
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { Asset, Operation } from '@stellar/stellar-sdk';
+import { Chain, ContractError } from '../lib/chain.js';
+import { Headcount } from '../lib/headcount.js';
+
+const network = JSON.parse(fs.readFileSync(new URL('../networks/testnet.json', import.meta.url)));
+const chain = new Chain(network);
+const headcount = new Headcount(chain);
+const xlm = Asset.native().contractId(network.passphrase);
+const XLM = 10_000_000n;
+const log = [];
+
+function note(step, { hash }, detail = '') {
+  log.push({ step, hash, detail });
+  console.log(`ok  ${step}${detail && `: ${detail}`}`);
+}
+
+async function refused(code, promise) {
+  await assert.rejects(promise, (e) => e instanceof ContractError && e.code === code);
+}
+
+/** Pays, fetches the receipt, hands it in and checks what became of it. */
+async function payAndCheck(step, keys, to, amount, verdict, counted, token = xlm) {
+  const paid = await chain.pay(keys, token, to, amount);
+  const receipt = await chain.receipt(paid.hash, paid.ledger);
+  const handled = await headcount.handIn(keys, receipt, token);
+  const [outcome] = handled.outcomes;
+  assert.equal(outcome.verdict, verdict, step);
+  assert.equal(outcome.counted, counted, step);
+  assert.equal(outcome.returned, verdict === 'seen before' ? 0n : amount - counted, step);
+  note(step, handled, `${verdict}, paid in ${paid.hash}`);
+  return { ...paid, receipt };
+}
+
+const bank = await chain.newFundedAccount();
+const people = await chain.openAccounts(bank, 11, 200);
+const [organiser, coach, teacher, parent, amy, ben, cat, dan, eve, fay, stranger] = people;
+
+const now = Math.floor(Date.now() / 1000);
+const plan = {
+  token: xlm,
+  price: 20n * XLM,
+  families: 4,
+  goal: 40n * XLM,
+  due: now + 3600,
+  ends: now + 3 * 3600,
+  payees: [coach.publicKey()],
+  approvers: [teacher.publicKey(), parent.publicKey()],
+  approvalsNeeded: 2,
+};
+const started = await headcount.start(organiser, plan);
+const trip = started.value;
+note('Trip started', started, `number ${trip}`);
+const place = (n) => headcount.address(trip, n);
+
+// A second trip that is already past its due date when somebody pays.
+const lateTrip = async () => {
+  const due = Math.floor(Date.now() / 1000) + 15;
+  const made = await headcount.start(teacher, { ...plan, approvers: [parent.publicKey()], approvalsNeeded: 1, due });
+  await new Promise((done) => setTimeout(done, 15_000));
+  await payAndCheck('Late payment goes back', dan, headcount.address(made.value, 1), 20n * XLM, 'late', 0n);
+};
+
+// Another token, from somebody who really holds it.
+const wrongToken = async () => {
+  const beads = new Asset('BEADS', stranger.publicKey());
+  await chain.send(eve, Operation.changeTrust({ asset: beads }));
+  await chain.send(stranger, Operation.payment({ destination: eve.publicKey(), asset: beads, amount: '50' }));
+  const token = (await chain.send(stranger, Operation.createStellarAssetContract({ asset: beads }))).value;
+  await payAndCheck('Wrong token goes back', eve, place(3), 20n * XLM, 'wrong token', 0n, token);
+  assert.equal(await chain.balance(token, eve.publicKey()), 50n * XLM);
+};
+
+const amyPays = async () => {
+  const paid = await payAndCheck('Full payment', amy, place(1), 20n * XLM, 'counted', 20n * XLM);
+
+  const again = await headcount.handIn(amy, paid.receipt, xlm);
+  assert.equal(again.outcomes[0].verdict, 'seen before');
+  note('Same receipt twice counts once', again);
+
+  const forged = Buffer.from(paid.receipt.outcome);
+  forged[forged.length - 1] ^= 1;
+  await assert.rejects(headcount.handIn(amy, { ...paid.receipt, outcome: forged }, xlm));
+  const once = paid.receipt.vouches[0];
+  await assert.rejects(headcount.handIn(amy, { ...paid.receipt, vouches: [once, once] }, xlm));
+  console.log('ok  Forged amount and a repeated signature are refused');
+
+  await payAndCheck('Paying a full place goes back', amy, place(1), 20n * XLM, 'already paid', 0n);
+};
+
+const benPays = async () => {
+  await payAndCheck('First part', ben, place(2), 12n * XLM, 'counted', 12n * XLM);
+  await payAndCheck('Second part, too much', ben, place(2), 15n * XLM, 'counted in part', 8n * XLM);
+};
+
+await Promise.all([
+  amyPays(),
+  benPays(),
+  payAndCheck('Part payment by someone else', cat, place(3), 10n * XLM, 'counted', 10n * XLM),
+  payAndCheck('Unknown place goes back', fay, place(99), 5n * XLM, 'unknown place', 0n),
+  lateTrip(),
+  wrongToken(),
+]);
+
+let state = await headcount.trip(trip);
+assert.equal(state.collected, 50n * XLM);
+
+await refused(8, headcount.askPayout(organiser, trip, organiser.publicKey(), XLM, 'For me'));
+await refused(14, headcount.callOff(stranger, trip));
+console.log('ok  The organiser cannot pay themselves, and a stranger cannot call it off');
+const asked = await headcount.askPayout(organiser, trip, coach.publicKey(), 25n * XLM, 'Coach deposit');
+note('Payout asked', asked, '25 XLM to the coach firm');
+await refused(9, headcount.approve(organiser, trip, asked.value));
+note('First approval', await headcount.approve(teacher, trip, asked.value));
+note('Second approval sends it', await headcount.approve(parent, trip, asked.value));
+assert.equal((await headcount.payout(trip, asked.value)).done, true);
+
+note('Trip called off', await headcount.callOff(organiser, trip));
+const before = await chain.balance(xlm, cat.publicKey());
+const refunds = await Promise.all([
+  headcount.refund(amy, trip, 1),
+  headcount.refund(ben, trip, 2),
+  headcount.refund(stranger, trip, 3), // anyone can send Cat's money back to Cat
+]);
+[10n, 10n, 5n].forEach((half, i) => {
+  assert.equal(refunds[i].value, half * XLM);
+  note(`Refund for place ${i + 1}`, refunds[i], `${half} XLM, half of what was paid`);
+});
+assert.equal((await chain.balance(xlm, cat.publicKey())) - before, 5n * XLM);
+state = await headcount.trip(trip);
+assert.equal(state.collected, 0n);
+assert.equal(state.spent, 0n);
+
+const report = { date: new Date().toISOString(), headcount: network.headcount, postmark: network.postmark, trip, log };
+fs.writeFileSync(new URL('../networks/rehearsal.json', import.meta.url), `${JSON.stringify(report, null, 2)}\n`);
+console.log(`\nAll ${log.length} transactions did what they should.`);

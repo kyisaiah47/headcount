@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-27T15:41:22.063Z",
+  "headcount": "CDZDYK42XHJFOGY5X5IS7Y5VZKRIQYPDFVAEWON5JWHPO4DKD3NISESR",
+  "postmark": "CBDPWPBF6NQ72S64ISLRX7Z4RPL4MU5GOJLJUTR7YFUPDDR6AOTC2S2W",
+  "trip": 1,
+  "log": [
+    {
+      "step": "Trip started",
+      "hash": "117b37ba7bb1e98d2f18b2542630f527f4a3aefe84567c97a70d9caa06b8c146",
+      "detail": "number 1"
+    },
+    {
+      "step": "Full payment",
+      "hash": "765bd9c6bdf0662ba81b5e88a93afd8514908992b496e94b5742c5bb9de60b08",
+      "detail": "counted, paid in 69f62392c68cfa5d41c49b881ff97ed27b5f74dccc29decc15880b4dd489aa94"
+    },
+    {
+      "step": "First part",
+      "hash": "2ad1fc85176f2fae55101d055ff76fa44b0119afcdba5328c495d26eb7b6077c",
+      "detail": "counted, paid in 55a24800f1fbf247062c253f37de329b9e821be66e8af8f1c21da195720a7460"
+    },
+    {
+      "step": "Part payment by someone else",
+      "hash": "87eb5ab086d8a3d1effefba51213cf9018fc087eafeb048c13cfe28cbc324b56",
+      "detail": "counted, paid in 150b0a5d5db3d2afc7c8842514d0dc138be832abe17786a6b16ad1d66ed6185d"
+    },
+    {
+      "step": "Same receipt twice counts once",
+      "hash": "60bbfc4bb62f2261958c1c181ae86d38c82a77f4efe73608b90a18e6fa268511",
+      "detail": ""
+    },
+    {
+      "step": "Wrong token goes back",
+      "hash": "26031242a00bf03ec43c2753484756d311354bd42be4275398ed1e787026c0bd",
+      "detail": "wrong token, paid in 72561f44858fc14e31aae58c9df103a7ede598a648468fbe794c71c6d8abd984"
+    },
+    {
+      "step": "Second part, too much",
+      "hash": "9e8c9ee234b7848b430cec1c81b4f81fbd84a2cd0b7aa35c0e046d3fc4a97e8f",
+      "detail": "counted in part, paid in 3a83f368940e451b8cc6fe5fbf9d5f8cf32b193236c65ad3088fa1bf05490f2c"
+    },
+    {
+      "step": "Late payment goes back",
+      "hash": "0e0fca55c985d5195a0397531b1101355c0a6f131735785147da9511747e2833",
+      "detail": "late, paid in 51be392decc92b152700273f3187eda74afe99e02da50724b19426c3ea4f79eb"
+    },
+    {
+      "step": "Paying a full place goes back",
+      "hash": "0033ea3d981c3a41c56020d18883d87bef9c5d6730cad58e80c8d6fc424e1958",
+      "detail": "already paid, paid in 40e73400d9c13dd97fb3cf6d6a34b897a720deaa05a00101078da1de1409cb7a"
+    },
+    {
+      "step": "Unknown place goes back",
+      "hash": "7ac499f6ccb26670c9aa0aa900a0f0936271fe2161fc5600d18d6c2044f9f684",
+      "detail": "unknown place, paid in de139b003f06cf7f00ff217c267ab4b87209d908db4bd089af646e31cf0818ae"
+    },
+    {
+      "step": "Payout asked",
+      "hash": "d4eb11888265ddec5c6c4133728d9db54aaa1968974087a66268fa10e4032c4f",
+      "detail": "25 XLM to the coach firm"
+    },
+    {
+      "step": "First approval",
+      "hash": "90cf773eab7f87d5d94a03f1c906648677149f589d6a181c0ade114083142f01",
+      "detail": ""
+    },
+    {
+      "step": "Second approval sends it",
+      "hash": "db0671b050008cfa24d7dce0ea8188de4c651b8d91c5bfab0851a8d724c5b70a",
+      "detail": ""
+    },
+    {
+      "step": "Trip called off",
+      "hash": "468171c56f89e221378e568193fed4bbc2d6cdfe2d3b8d01072c7b159bef848d",
+      "detail": ""
+    },
+    {
+      "step": "Refund for place 1",
+      "hash": "2d1456be167180a7ab01b0388cb9d4b0fe9a06a1fbc445dd57c6ee3df3854422",
+      "detail": "10 XLM, half of what was paid"
+    },
+    {
+      "step": "Refund for place 2",
+      "hash": "f0ad49856c7f16d1eb03528a83330dde8b05126aa053ca4b07fe94c1933ead3c",
+      "detail": "10 XLM, half of what was paid"
+    },
+    {
+      "step": "Refund for place 3",
+      "hash": "bf7491724567cd6a0d9463d70786689b10178ddbec47a187f2239f83a82437c3",
+      "detail": "5 XLM, half of what was paid"
+    }
+  ]
+}
