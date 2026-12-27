@@ -5,6 +5,7 @@ export const CHILDREN = ['Amara', 'Ben', 'Chiyo', 'Dev', 'Elsie', 'Femi', 'Gita'
 
 export const TEACHER = 'Ms Okafor';
 export const PARENT = 'Ben’s dad';
+export const APPROVER_NAMES = { teacher: TEACHER, parent: PARENT };
 export const COACH_FIRM = 'Lindale Coaches';
 
 /** Who does what the first time. `percent` is of the price. Hugo’s family forgets. */

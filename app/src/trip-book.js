@@ -5,12 +5,14 @@ import { Chain, ContractError } from '../../lib/chain.js';
 import { BAD_RECEIPT, Headcount, REFUSALS, VERDICTS } from '../../lib/headcount.js';
 import { Inbox } from '../../lib/inbox.js';
 import { forgeAmount } from '../../lib/receipt.js';
-import { CHILDREN, FIRST_ROUND } from './cast.js';
+import { APPROVER_NAMES, CHILDREN, FIRST_ROUND } from './cast.js';
 import { XLM, amount } from './money.js';
-import { nameOf, stillOwed } from './story.js';
+import { nameOf, openPayout, stillOwed } from './story.js';
 
 const LOOK_EVERY_MS = 6000;
 const HELPERS = ['organiser', 'teacher', 'parent', 'coach', 'helper'];
+/** Who the plan's approvers are, in the order `start` lists them. */
+const APPROVERS = ['teacher', 'parent'];
 const STARTING_XLM = 700;
 const HOUR = 3600;
 
@@ -23,11 +25,13 @@ const empty = () => ({
   stage: 'slip', // slip, opening, open
   trip: null,
   ours: false,
+  signer: null, // the approver this page belongs to, if it was opened from their link
   plan: null,
   families: [],
   payments: [],
   payout: null,
   spent: 0n,
+  left: 0n,
   calledOff: false,
   roundDone: false,
   doing: null,
@@ -61,16 +65,17 @@ export class TripBook {
     if (!this.storage || !this.state.ours) return;
     const { doing, trouble, ...state } = this.state;
     const keys = Object.fromEntries(Object.entries(this.keys).map(([who, k]) => [who, k.secret()]));
-    this.storage.setItem('headcount', stored.write({ state, keys, from: this.from, beads: this.beads }));
+    this.storage.setItem('headcount', stored.write({ pot: this.headcount.contract, state, keys, from: this.from, beads: this.beads }));
   }
 
   /** Picks up the trip this browser started, if it is still on the network. */
   async resume(trip) {
     const text = this.storage?.getItem('headcount');
     if (!text) return false;
-    const { state, keys, from, beads } = stored.read(text);
+    const { pot, state, keys, from, beads } = stored.read(text);
     if (trip && trip !== state.trip) return false;
-    if (!(await this.exists(state.trip))) {
+    // After a new deployment the same number belongs to somebody else's trip.
+    if (pot !== this.headcount.contract || !(await this.exists(state.trip))) {
       this.storage.removeItem('headcount');
       return false;
     }
@@ -117,6 +122,30 @@ export class TripBook {
     this.watch();
   }
 
+  /** Opens a trip for one approver, who can then sign from this page. */
+  async visitToSign(trip, secret) {
+    let keys;
+    try {
+      keys = Keypair.fromSecret(secret);
+    } catch {
+      this.set({ trouble: 'This link is not complete. Ask the organiser to copy it again.' });
+      return;
+    }
+    await this.visit(trip);
+    const who = APPROVERS[this.state.plan?.approvers.indexOf(keys.publicKey())];
+    if (who) {
+      this.keys[who] = keys;
+      this.set({ signer: who });
+    } else if (this.state.plan) {
+      this.set({ trouble: 'This link is for an approver of another trip.' });
+    }
+  }
+
+  /** What an approver opens on their own phone. The part after # never leaves the browser. */
+  signLink(who, page) {
+    return `${page}?trip=${this.state.trip}#sign=${this.keys[who].secret()}`;
+  }
+
   // ---- Starting ----
 
   /** Opens test accounts for everyone and signs the plan. */
@@ -131,7 +160,7 @@ export class TripBook {
       this.set({ doing: 'Signing the plan' });
 
       const now = Math.floor(Date.now() / 1000);
-      const { organiser, coach, teacher, parent } = this.keys;
+      const { organiser, coach } = this.keys;
       const started = await this.headcount.start(organiser, {
         token: this.xlm,
         price: BigInt(price) * XLM,
@@ -140,7 +169,7 @@ export class TripBook {
         due: now + 24 * HOUR,
         ends: now + 72 * HOUR,
         payees: [coach.publicKey()],
-        approvers: [teacher.publicKey(), parent.publicKey()],
+        approvers: APPROVERS.map((who) => this.keys[who].publicKey()),
         approvalsNeeded: 2,
       });
       this.from = started.ledger;
@@ -252,7 +281,7 @@ export class TripBook {
     this.change(id, { step: 'done', verdict, counted, returned, checkHash, problem: null });
     const did = [];
     if (counted) did.push(`counted ${this.money(counted, token)} for ${nameOf(this.state, place)}`);
-    if (returned) did.push(`sent ${this.money(returned, token)} back${counted ? '' : ` to ${nameOf(this.state, by)}`}`);
+    if (returned) did.push(`sent ${this.money(returned, token)} back${counted ? '' : ` to ${payment.outside ? 'whoever sent it' : nameOf(this.state, by)}`}`);
     this.record(`The pot ${did.join(' and ')}`, checkHash);
     return id;
   }
@@ -335,7 +364,9 @@ export class TripBook {
     this.from = Math.max(this.from, next - 20);
     const waiting = news.map((p) => this.payment(p.id)).filter((p) => p.step !== 'done');
     onePerReceipt(waiting).forEach((p) => this.collect(p));
-    if (news.length > waiting.length || handled.length) await this.refresh();
+    // Approvers may be signing on their own phones.
+    const watchCheque = this.state.signer || openPayout(this.state);
+    if (news.length > waiting.length || handled.length || watchCheque) await this.refresh();
   }
 
   /** The place of the family that holds this account, if it is one of this page's. */
@@ -362,7 +393,7 @@ export class TripBook {
     const { trip } = this.state;
     await this.act('Asking the pot', async () => {
       try {
-        await this.headcount.askPayout(organiser, trip, organiser.publicKey(), this.left(), 'For me');
+        await this.headcount.askPayout(organiser, trip, organiser.publicKey(), this.state.left, 'For me');
       } catch (e) {
         if (!(e instanceof ContractError)) throw e;
         this.set({ selfPay: plain(e) });
@@ -372,11 +403,11 @@ export class TripBook {
 
   askPayout() {
     const { organiser, coach } = this.keys;
-    const amount = this.left();
+    const amount = this.state.left;
     return this.act('Asking for the coach money', async () => {
       const asked = await this.headcount.askPayout(organiser, this.state.trip, coach.publicKey(), amount, 'Coach hire');
-      this.set({ payout: { number: asked.value, amount, approvedBy: [], done: false } });
       this.record('The organiser asked to pay the coach firm', asked.hash);
+      await this.refresh();
     });
   }
 
@@ -384,10 +415,14 @@ export class TripBook {
   approve(who) {
     return this.act('Signing', async () => {
       const { payout, trip } = this.state;
-      const done = await this.headcount.approve(this.keys[who], trip, payout.number);
-      this.set({ payout: { ...payout, approvedBy: [...payout.approvedBy, who], done: done.value } });
-      this.record(done.value ? 'Second yes: the coach firm was paid' : 'First yes to the coach money', done.hash);
-      await this.refresh();
+      this.signingHere = who;
+      try {
+        const done = await this.headcount.approve(this.keys[who], trip, payout.number);
+        this.record(yes(who, done.value), done.hash);
+        await this.refresh();
+      } finally {
+        this.signingHere = null;
+      }
     });
   }
 
@@ -427,10 +462,6 @@ export class TripBook {
 
   // ---- Shared ----
 
-  left() {
-    return this.state.families.reduce((sum, f) => sum + f.paid, 0n) - this.state.spent;
-  }
-
   async act(doing, work) {
     if (this.state.doing) return;
     this.set({ doing, trouble: null });
@@ -452,18 +483,42 @@ export class TripBook {
 
   async refresh() {
     const { trip } = this.state;
+    const turn = (this.asked = (this.asked ?? 0) + 1);
     const now = await this.headcount.trip(trip);
     const places = Math.min(now.plan.families, CHILDREN.length);
-    const families = await Promise.all(
-      Array.from({ length: places }, (_, i) => this.headcount.family(trip, i + 1)),
-    );
-    this.set({ plan: now.plan, spent: now.spent, calledOff: now.called_off, families });
+    const [payout, ...families] = await Promise.all([
+      now.payouts ? this.readPayout(trip, now.payouts, now.plan) : null,
+      ...Array.from({ length: places }, (_, i) => this.headcount.family(trip, i + 1)),
+    ]);
+    // A slow answer must not cover a newer one.
+    if (turn < (this.shown ?? 0)) return;
+    this.shown = turn;
+    this.noteSigners(payout);
+    const left = now.collected - now.spent;
+    this.set({ plan: now.plan, spent: now.spent, left, calledOff: now.called_off, families, payout });
+  }
+
+  /** The newest payout, with approvers as 'teacher' and 'parent'. */
+  async readPayout(trip, number, plan) {
+    const { amount, approved_by, done } = await this.headcount.payout(trip, number);
+    const approvedBy = approved_by.map((who) => APPROVERS[plan.approvers.indexOf(who)] ?? who);
+    return { number, amount, approvedBy, done };
+  }
+
+  /** Writes down approvals that were given on somebody's own phone. */
+  noteSigners(payout) {
+    const before = this.state.payout;
+    if (!this.state.ours || !payout || before?.number !== payout.number) return;
+    const fresh = payout.approvedBy.filter((who) => !before.approvedBy.includes(who) && who !== this.signingHere);
+    fresh.forEach((who, i) => this.record(yes(who, payout.done && i === fresh.length - 1), null));
   }
 
   record(text, hash) {
     this.set({ records: [...this.state.records, { text, hash }] });
   }
 }
+
+const yes = (who, paid) => `${APPROVER_NAMES[who] ?? 'An approver'} said yes${paid ? ', and the coach firm was paid' : ' to the coach money'}`;
 
 /** Payments that share a transaction and a token share a receipt too. */
 function onePerReceipt(payments) {

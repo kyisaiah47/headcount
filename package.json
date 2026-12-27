@@ -26,6 +26,7 @@
     "test:js": "node --test \"test/*.test.js\"",
     "test:app": "node scripts/play.js",
     "rehearse": "node scripts/rehearse.js",
+    "measure": "node scripts/measure-wait.js",
     "build:contracts": "stellar contract build",
     "deploy": "node scripts/deploy.js"
   },

@@ -11,6 +11,7 @@ import { TripBook } from './trip-book.js';
 
 const asked = new URLSearchParams(location.search);
 const askedTrip = Number(asked.get('trip')) || null;
+const askedToSign = new URLSearchParams(location.hash.slice(1)).get('sign');
 const askedPlace = Number(asked.get('place')) || null;
 
 export function App({ network }) {
@@ -19,12 +20,15 @@ export function App({ network }) {
   const ref = useRef();
 
   useEffect(() => {
-    const book = new TripBook(network, { storage: localStorage, onChange: setState });
+    // An approver's link can be opened next to the organiser's page, so it keeps nothing.
+    const signing = askedTrip && askedToSign;
+    const book = new TripBook(network, { storage: signing ? null : localStorage, onChange: setState });
     ref.current = book;
     setState(book.state);
-    book
-      .resume(askedTrip)
-      .then((found) => !found && askedTrip && book.visit(askedTrip))
+    const opened = signing
+      ? book.visitToSign(askedTrip, askedToSign)
+      : book.resume(askedTrip).then((found) => !found && askedTrip && book.visit(askedTrip));
+    opened
       .catch(() => book.set({ trouble: 'The Stellar test network did not answer. Reload to try again.' }));
     return () => book.stop();
   }, []);
@@ -34,6 +38,9 @@ export function App({ network }) {
   useEffect(() => {
     if (state?.payout?.done) setOpen(null);
   }, [state?.payout?.done]);
+  useEffect(() => {
+    if (state?.signer) setOpen({ payout: true });
+  }, [state?.signer]);
   if (!state) return null;
 
   const { title, line } = headline(state);
@@ -63,7 +70,7 @@ export function App({ network }) {
         <aside class="sheet" key={open.place ?? Object.keys(open)[0]}>
           <button class="close" onClick={close}>Close</button>
           {open.place && isOpen && <ChildSheet book={book} state={state} place={open.place} explorer={explorer} />}
-          {open.payout && <PayoutSheet book={book} state={state} />}
+          {open.payout && isOpen && <PayoutSheet book={book} state={state} />}
           {open.records && <Records state={state} network={network} />}
           {open.how && <How network={network} />}
         </aside>

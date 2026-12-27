@@ -16,6 +16,7 @@ const trip = (families, more) => ({
   payments: [],
   payout: null,
   spent: 0n,
+  left: 0n,
   calledOff: false,
   doing: null,
   ...more,
@@ -25,6 +26,8 @@ test('amounts read like money', () => {
   assert.equal(amount(20n * XLM), '20');
   assert.equal(amount(125_000_000n), '12.5');
   assert.equal(amount(0n), '0');
+  assert.equal(amount(1n), '0.0000001', 'the smallest coin is not nothing');
+  assert.equal(amount(20n * XLM + 1n), '20');
 });
 
 test('the headline counts who is on board', () => {
@@ -40,7 +43,7 @@ test('the headline follows a payment, a payout, a refund', () => {
   assert.equal(headline(trip([family(20)], { payout: { approvedBy: ['teacher'] } })).title, 'One more yes');
   assert.equal(headline(trip([family(20, 20)], { calledOff: true })).title, 'The trip is off');
   const left = headline(trip([family(20), family(0)], { spent: 20n * XLM }));
-  assert.equal(left.line, 'Ben’s place was never paid.');
+  assert.equal(left.line, 'Ben never paid in full.');
 });
 
 test('the picture seats only children who paid in full', () => {
@@ -161,6 +164,70 @@ test('a refund that did not go through is never called a refund', async () => {
 });
 
 test('money that comes in after the coach has gone is not forgotten', () => {
-  const late = trip([family(20), family(20)], { spent: 20n * XLM, payout: { done: true, approvedBy: [] } });
+  const late = trip([family(20), family(20)], { spent: 20n * XLM, left: 20n * XLM, payout: { done: true, approvedBy: [] } });
   assert.equal(headline(late).line, '20 XLM came in later. It is still in the pot.');
+});
+
+/** A book whose trip and payout come from here instead of the network. */
+function bookWith({ teacher, parent, organiser }) {
+  const book = testnet();
+  const chain = { approved: [], done: false, refunded: 0n };
+  book.keys = organiser ? { teacher, parent } : {};
+  book.headcount.trip = async () => ({
+    plan: { ...trip([]).plan, families: 1, approvers: [teacher.publicKey(), parent.publicKey()] },
+    collected: 20n * XLM - chain.refunded,
+    spent: chain.done ? 20n * XLM : 0n,
+    payouts: 1,
+    called_off: false,
+  });
+  book.headcount.family = async () => family(20);
+  book.headcount.payout = async () => ({ amount: 20n * XLM, approved_by: [...chain.approved], done: chain.done });
+  book.inbox = { since: async () => ({ payments: [], handled: [], next: 30 }) };
+  book.watch = () => {};
+  return { book, chain };
+}
+
+test('an approver signs from a link, and the organiser’s page notices', async () => {
+  const people = { teacher: Keypair.random(), parent: Keypair.random() };
+  const { book, chain } = bookWith({ ...people, organiser: true });
+  book.set({ stage: 'open', ours: true, trip: 3 });
+  await book.refresh();
+  const link = new URL(book.signLink('teacher', 'https://example.org/'));
+  assert.equal(link.search, '?trip=3', 'the key is only in the part that is never sent');
+
+  const { book: phone } = bookWith(people);
+  await phone.visitToSign(3, link.hash.slice('#sign='.length));
+  assert.equal(phone.state.signer, 'teacher');
+
+  chain.approved.push(people.teacher.publicKey());
+  await book.look();
+  assert.deepEqual(book.state.payout.approvedBy, ['teacher']);
+  assert.deepEqual(book.state.records, [{ text: 'Ms Okafor said yes to the coach money', hash: null }]);
+});
+
+test('a link with the wrong key opens nothing to sign', async () => {
+  const people = { teacher: Keypair.random(), parent: Keypair.random() };
+  const { book } = bookWith(people);
+  await book.visitToSign(3, Keypair.random().secret());
+  assert.equal(book.state.signer, null);
+  assert.match(book.state.trouble, /another trip/);
+  const { book: other } = bookWith(people);
+  await other.visitToSign(3, 'SNOTAKEY');
+  assert.match(other.state.trouble, /not complete/);
+});
+
+test('what is left in the pot comes from the contract, so refunds count', async () => {
+  const { book, chain } = bookWith({ teacher: Keypair.random(), parent: Keypair.random() });
+  chain.refunded = 5n * XLM;
+  book.set({ trip: 3 });
+  await book.refresh();
+  assert.equal(book.state.left, 15n * XLM);
+});
+
+test('a payment to a place that does not exist goes back to a stranger', () => {
+  const book = testnet();
+  const stray = { id: 'a', hash: 'x', by: 99, place: 99, amount: XLM, token: book.xlm, step: 'checking', outside: true };
+  book.set({ ours: true, plan: { token: book.xlm }, payments: [stray] });
+  book.settle({ hash: 'x', place: 99, verdict: 'unknown place', counted: 0n, returned: XLM, checkHash: '1' });
+  assert.equal(book.state.records[0].text, 'The pot sent 1 XLM back to whoever sent it');
 });

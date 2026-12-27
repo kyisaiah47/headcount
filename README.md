@@ -47,6 +47,7 @@ The contract tests start from a payment recorded on testnet, then try to break i
 | Hide a fake payment inside another transaction's data | `a_hash_planted_in_an_offer_is_not_a_receipt` |
 | Hand in the same receipt twice | `a_receipt_works_once` |
 | Pay with a worthless token | `another_token_goes_back` |
+| Claim money sent to a trip number before it exists | `money_sent_before_the_trip_started_goes_back` |
 | Block a place with many tiny payments | `tiny_payments_cannot_block_a_place` |
 | Spend one trip's money on another | `one_trip_cannot_spend_anothers_money` |
 | Pay out with only one approval | `a_payout_needs_two_approvals` |
@@ -72,10 +73,11 @@ To check the rest:
 
 | Command | What it does | Needs |
 | --- | --- | --- |
-| `npm run test:js` | 26 unit tests, including a real recorded payment | Node |
-| `cargo test` | 39 contract tests, including forged receipts | Rust |
+| `npm run test:js` | 30 unit tests, including a real recorded payment | Node |
+| `cargo test` | 40 contract tests, including forged receipts | Rust |
 | `npm run test:app` | Plays the app’s whole flow on testnet, without a browser, about 3 minutes | Node |
-| `npm run rehearse` | Every contract path on testnet, about 2 minutes, prints each transaction | Node |
+| `npm run rehearse` | Nine ways to pay, forged receipts, a payout, a call-off and refunds on testnet, about 2 minutes | Node |
+| `npm run measure` | How long receipts take, measured on the last 800 ledgers, under a minute | Node |
 | `npm run build:contracts` | Builds both contracts | Rust, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30 |
 | `npm run deploy` | Puts your own copy on testnet | the same |
 
@@ -87,10 +89,10 @@ Rust comes from [rustup](https://rustup.rs); `rustup target add wasm32v1-none` a
 
 | | |
 | --- | --- |
-| Headcount | [`CDZDYK42XHJFOGY5X5IS7Y5VZKRIQYPDFVAEWON5JWHPO4DKD3NISESR`](https://stellar.expert/explorer/testnet/contract/CDZDYK42XHJFOGY5X5IS7Y5VZKRIQYPDFVAEWON5JWHPO4DKD3NISESR) |
-| Postmark | [`CBDPWPBF6NQ72S64ISLRX7Z4RPL4MU5GOJLJUTR7YFUPDDR6AOTC2S2W`](https://stellar.expert/explorer/testnet/contract/CBDPWPBF6NQ72S64ISLRX7Z4RPL4MU5GOJLJUTR7YFUPDDR6AOTC2S2W) |
-| A payment sent from the Stellar CLI | [`5fd981ba…`](https://stellar.expert/explorer/testnet/tx/5fd981ba200a1fc681da4af049e4af7a3032a5a8cc6281d6db4e49fa26df0e04) |
-| The contract counting that payment | [`d24a8393…`](https://stellar.expert/explorer/testnet/tx/d24a8393ee742d3b89f18e7a429c05e95ee9d933a122de47e7856fb67084f34b) |
+| Headcount | [`CBTHSO3HYYULL3DJ3A67HBGMYHAUMLT2F5US3UMCBTBK3QLLRMHK3LDU`](https://stellar.expert/explorer/testnet/contract/CBTHSO3HYYULL3DJ3A67HBGMYHAUMLT2F5US3UMCBTBK3QLLRMHK3LDU) |
+| Postmark | [`CBTSMDXU7GQE5LNRY7SRFQZPRNQ2Q3TY7GGJRWVQIXSFUQ67EVUC5OBF`](https://stellar.expert/explorer/testnet/contract/CBTSMDXU7GQE5LNRY7SRFQZPRNQ2Q3TY7GGJRWVQIXSFUQ67EVUC5OBF) |
+| A payment sent from the Stellar CLI | [`0a9a6242…`](https://stellar.expert/explorer/testnet/tx/0a9a6242aa8406842ee9b42df8c7177f7fb553285003b447f1a10840669ed517) |
+| The contract counting that payment | [`86af53d6…`](https://stellar.expert/explorer/testnet/tx/86af53d6f66dda1a8ab96d5ca30e3828bbd2296cd8291cb6d17457a7520720a0) |
 
 [docs/testnet-run.md](docs/testnet-run.md) lists one full rehearsal: every payment, refusal, payout and refund, with links.
 
@@ -98,7 +100,7 @@ To pay a family from your own testnet account, open a child in the app and choos
 
 ## Who it is for
 
-Groups that pool money and don't want one person holding both the cash and the list: school trips, clubs, family events. The first to use it would be groups that already hold stablecoins, since most schools collect by card today. The contract takes any Stellar token. The demo uses test XLM.
+Groups that pool money and don't want one person holding both the cash and the list: school trips, clubs, family events. The first to use it would be groups that already hold stablecoins, since most schools collect by card today. The contract takes any Stellar token. The demo uses test XLM. A trip is only as honest as its token: one that charges fees or lies about transfers would upset that trip's own sums, so pick a known one.
 
 Postmark is for developers. Any contract that takes deposits by payment address can call `check` instead of running a watcher: invoices, rent, exchange deposits.
 
@@ -106,12 +108,12 @@ Postmark is for developers. Any contract that takes deposits by payment address 
 
 - **Not audited.** Testnet only, with free test money. Don't put real money in it.
 - **The validator list is fixed.** Postmark trusts the three validators that run testnet and needs two of them. If they change, or testnet is reset, new contracts are needed. Mainnet would need a well-chosen list of its own.
-- **Mainnet receipts may not fit.** A receipt must fit in one transaction (132 KB). Over 800 testnet ledgers on December 27, 2026, one was ready after 3 ledgers in the middle case and after 9 in 99% of cases. Mainnet transaction sets can be far bigger, so it would need receipts sent in parts. That isn't built.
+- **Mainnet receipts may not fit.** A receipt must fit in one transaction (132 KB). `npm run measure` looks at the last 800 testnet ledgers. On December 27, 2026, a receipt was ready after 3 ledgers in the middle case, after 14 in 99% of cases, and after 19 at worst (about a minute and a half). Mainnet transaction sets can be far bigger, so it would need receipts sent in parts. That isn't built.
 - **A check costs about 0.1 test XLM**, paid by whoever hands the receipt in.
 - **Money goes back to the account that sent it.** An exchange may not credit a refund to the right customer.
 - **`W…` addresses are new.** Many wallets can't send to them yet. The Stellar CLI can.
 - **Someone has to hand the receipt in.** Until then a payment sits in the pot uncounted. The app does it for every payment it sees, and anyone else can too.
-- **The families in the demo are invented**, and one page plays them all. Their keys are kept in your browser. Their payments are real test transactions.
+- **The families in the demo are invented**, and one page plays them all. That page makes everyone's test keys and keeps them in your browser. For a payout you can copy a link for each approver and open it on another phone, which then signs by itself. In real use each approver would bring their own wallet, which isn't built. Their payments are real test transactions.
 
 ## The code
 

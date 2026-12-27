@@ -152,6 +152,7 @@ small { font-size: 0.86rem; color: var(--soft); }
 .cheque b { font-family: var(--hand); }
 .cheque .line { min-height: 104px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; }
 .cheque .line small { border-top: 1px solid var(--soft); width: 100%; margin-top: 6px; }
+.to-sign { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .signed { font-family: var(--hand); font-weight: 600; font-size: 1.7rem; line-height: 1.1; color: var(--blue); clip-path: inset(-20% 0 -20% 0); animation: sign 0.9s ease-out; }
 
 .records, .how { padding-left: 1.2em; }

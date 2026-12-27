@@ -1,6 +1,7 @@
-// A whole trip on testnet, with real transactions: eight ways to pay, a
+// A whole trip on testnet, with real transactions: nine ways to pay, a
 // payout, calling it off, refunds, and forged receipts. Takes under two minutes.
-// Every step is checked, and the hashes go to networks/rehearsal.json.
+// Every step is checked, and the hashes go to networks/rehearsal.json and
+// docs/testnet-run.md.
 // Usage: npm run rehearse
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,7 +30,10 @@ async function refused(code, promise) {
 
 /** Pays, fetches the receipt, hands it in and checks what became of it. */
 async function payAndCheck(step, keys, to, amount, verdict, counted, token = xlm) {
-  const paid = await chain.pay(keys, token, to, amount);
+  return check(step, keys, await chain.pay(keys, token, to, amount), amount, verdict, counted, token);
+}
+
+async function check(step, keys, paid, amount, verdict, counted, token = xlm) {
   const receipt = await chain.receipt(paid.hash, paid.ledger);
   const handled = await headcount.handIn(keys, receipt, token);
   const [outcome] = handled.outcomes;
@@ -61,11 +65,16 @@ const trip = started.value;
 note('Trip started', started, `number ${trip}`);
 const place = (n) => headcount.address(trip, n);
 
-// A second trip that is already past its due date when somebody pays.
-const lateTrip = async () => {
+// A second trip. Somebody pays before it exists, and again after its due date.
+const secondTrip = async () => {
+  const early = await chain.pay(dan, xlm, headcount.address(trip + 1, 1), 5n * XLM);
   const due = Math.floor(Date.now() / 1000) + 15;
   const made = await headcount.start(teacher, { ...plan, approvers: [parent.publicKey()], approvalsNeeded: 1, due });
-  await new Promise((done) => setTimeout(done, 15_000));
+  // On a busy day somebody else may have taken that number.
+  if (made.value === trip + 1) {
+    await check('Money sent before the trip existed goes back', dan, early, 5n * XLM, 'unknown place', 0n);
+  }
+  await new Promise((done) => setTimeout(done, Math.max(0, (due + 1) * 1000 - Date.now())));
   await payAndCheck('Late payment goes back', dan, headcount.address(made.value, 1), 20n * XLM, 'late', 0n);
 };
 
@@ -106,7 +115,7 @@ await Promise.all([
   benPays(),
   payAndCheck('Part payment by someone else', cat, place(3), 10n * XLM, 'counted', 10n * XLM),
   payAndCheck('Unknown place goes back', fay, place(99), 5n * XLM, 'unknown place', 0n),
-  lateTrip(),
+  secondTrip(),
   wrongToken(),
 ]);
 
@@ -141,4 +150,17 @@ assert.equal(state.spent, 0n);
 
 const report = { date: new Date().toISOString(), headcount: network.headcount, postmark: network.postmark, trip, log };
 fs.writeFileSync(new URL('../networks/rehearsal.json', import.meta.url), `${JSON.stringify(report, null, 2)}\n`);
+
+const link = (hash, label) => `[${label}](${network.explorer}/tx/${hash})`;
+const row = ({ step, hash, detail }) =>
+  `| ${step} | ${link(hash, `\`${hash.slice(0, 8)}…\``)} | ${detail.replace(/paid in (\w+)/, (_, paid) => link(paid, 'paid here'))} |`;
+const page = `# One full run on testnet
+
+Made by \`npm run rehearse\` on ${report.date.slice(0, 10)}, trip ${trip}. Each line links to its transaction.
+
+| Step | Transaction | What happened |
+| --- | --- | --- |
+${log.map(row).join('\n')}
+`;
+fs.writeFileSync(new URL('../docs/testnet-run.md', import.meta.url), page);
 console.log(`\nAll ${log.length} transactions did what they should.`);

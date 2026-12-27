@@ -1,6 +1,6 @@
-import { useState } from 'preact/hooks';
 import { amount } from '../money.js';
 import { hasLeft, isMoving, nameOf } from '../story.js';
+import { Copy } from './Copy.jsx';
 import { Receipt } from './Receipt.jsx';
 
 /** One family's place: what they owe, their own address, and their receipts. */
@@ -59,14 +59,4 @@ function Address({ book, state, place, owes }) {
       <small>Pay it from any testnet wallet that can send to W addresses. This page will notice.</small>
     </section>
   );
-}
-
-function Copy({ text, children }) {
-  const [done, setDone] = useState(false);
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setDone(true);
-    setTimeout(() => setDone(false), 1600);
-  };
-  return <button class="link" onClick={copy}>{done ? 'Copied' : children}</button>;
 }

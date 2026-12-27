@@ -57,6 +57,8 @@ pub struct Plan {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Trip {
     pub plan: Plan,
+    /// When the ledger that started it closed (unix seconds).
+    pub started: u64,
     /// Counted payments that have not been refunded.
     pub collected: i128,
     pub spent: i128,
@@ -108,7 +110,8 @@ pub enum Verdict {
     CountedInPart = 1,
     /// It was already handled. Nothing changed.
     SeenBefore = 2,
-    /// The address did not belong to a family on a trip.
+    /// The address did not belong to a family on a trip, or the trip had not
+    /// started yet.
     UnknownPlace = 3,
     /// The trip takes a different token.
     WrongToken = 4,

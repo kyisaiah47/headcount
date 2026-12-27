@@ -6,7 +6,7 @@ import { count, hasLeft, isMoving, openPayout, stillOwed } from '../story.js';
 export function BottomBar({ book, state, open, quiet }) {
   const [sure, setSure] = useState(false);
   // Money can still arrive after the coach has gone. Then there is more to do.
-  const over = state.calledOff || (hasLeft(state) && count(state).left === 0n);
+  const over = state.calledOff || (hasLeft(state) && state.left === 0n);
   const busy = Boolean(state.doing) || state.payments.some(isMoving);
   return (
     <footer class="bar">
@@ -33,6 +33,9 @@ export function BottomBar({ book, state, open, quiet }) {
 function Next({ book, state, open, over }) {
   if (state.ours && stillOwed(state).length) {
     return <button class="ticket" onClick={() => book.sendHome()}>Send the rest home</button>;
+  }
+  if (state.signer && openPayout(state)) {
+    return <button class="ticket" onClick={() => open({ payout: true })}>See the cheque</button>;
   }
   if (over || !state.ours) {
     return <a class="ticket" href="./" onClick={() => state.ours && book.forget()}>{over ? 'Plan another trip' : 'Plan your own trip'}</a>;

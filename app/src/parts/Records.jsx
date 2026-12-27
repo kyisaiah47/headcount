@@ -4,10 +4,12 @@ export function Records({ state, network }) {
   return (
     <>
       <h2>Trip number {state.trip}</h2>
-      {state.records.length > 0 && <p class="lead">Every line opens the public record on the test network.</p>}
+      {state.records.length > 0 && <p class="lead">The links open the public record on the test network.</p>}
       <ol class="records" reversed>
-        {state.records.toReversed().map(({ text, hash }) => (
-          <li key={hash}><a href={`${explorer}/tx/${hash}`} target="_blank" rel="noreferrer">{text}</a></li>
+        {state.records.toReversed().map(({ text, hash }, i, all) => (
+          <li key={all.length - i}>
+            {hash ? <a href={`${explorer}/tx/${hash}`} target="_blank" rel="noreferrer">{text}</a> : `${text}, from another page`}
+          </li>
         ))}
       </ol>
       <h3>The two contracts</h3>

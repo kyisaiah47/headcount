@@ -474,7 +474,8 @@ export async function createScene(host, { reducedMotion = false } = {}) {
   return {
     update,
     sendBack(place) {
-      special.push({ k: kids[place - 1], start: time })
+      const k = kids[place - 1]
+      if (k) special.push({ k, start: time })
     },
     anchor(place) {
       return { ...anchors[place] }

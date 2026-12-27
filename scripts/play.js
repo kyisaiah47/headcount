@@ -30,7 +30,7 @@ async function payTheCoach(book) {
   assert.equal(book.state.payout.done, false);
   await book.approve('parent');
   assert.equal(book.state.payout.done, true);
-  assert.equal(book.left(), 0n);
+  assert.equal(book.state.left, 0n);
 }
 
 async function goes() {
@@ -73,9 +73,20 @@ async function goes() {
   await until(() => paid(again)[7] === 20);
   assert.match(headline(again.state).line, /^20 XLM came in later/);
   ok('a late payment from an outside account is noticed and counted');
-  await payTheCoach(again);
+  await again.askPayout();
+  const link = new URL(again.signLink('teacher', 'https://example.org/'));
+  const phone = new TripBook(network);
+  await phone.visitToSign(Number(link.searchParams.get('trip')), link.hash.slice('#sign='.length));
+  assert.equal(phone.state.signer, 'teacher');
+  await phone.approve('teacher');
+  await until(() => again.state.payout.approvedBy.includes('teacher'));
+  assert.equal(again.state.records.at(-1).text, 'Ms Okafor said yes to the coach money');
+  await again.approve('parent');
+  await until(() => phone.state.payout.done);
+  assert.equal(again.state.left, 0n);
+  phone.stop();
   again.stop();
-  ok('the late money goes to the coach firm too, again with two approvals');
+  ok('the late money goes to the coach firm too; the teacher signs from another page');
 
   const visitor = new TripBook(network);
   await visitor.visit(again.state.trip);

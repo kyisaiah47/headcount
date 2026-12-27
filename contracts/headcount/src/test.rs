@@ -151,6 +151,7 @@ fn world<'a>() -> World<'a> {
 fn trip<'a>() -> World<'a> {
     let w = world();
     assert_eq!(w.contract.start(&w.plan()), 1);
+    w.at(START + 5);
     w
 }
 
@@ -238,6 +239,22 @@ fn money_for_nobody_goes_back() {
     let bare = Payment { id: None, ..w.payment(&mum, 1, 1, 50) };
     assert_eq!(w.settle(&bare).verdict, Verdict::UnknownPlace);
     assert_eq!((w.pot(), w.token.balance(&mum)), (0, 300));
+}
+
+#[test]
+fn money_sent_before_the_trip_started_goes_back() {
+    let w = world();
+    let mum = w.person();
+    let early = w.payment(&mum, 1, 1, PRICE);
+    w.at(START + 5);
+    let same_ledger = w.payment(&mum, 1, 1, PRICE);
+    w.contract.start(&w.plan());
+    w.at(START + 10);
+    for payment in [early, same_ledger] {
+        assert_eq!(w.settle(&payment).verdict, Verdict::UnknownPlace);
+    }
+    assert_eq!((w.pot(), w.token.balance(&mum)), (0, 2 * PRICE));
+    assert_eq!(w.pay(&mum, 1, 1, PRICE).verdict, Verdict::Counted);
 }
 
 #[test]
@@ -355,6 +372,7 @@ fn two_payouts_cannot_spend_the_same_money() {
 fn one_trip_cannot_spend_anothers_money() {
     let (w, _) = paid_up();
     assert_eq!(w.contract.start(&Plan { goal: 1, ..w.plan() }), 2);
+    w.at(START + 10);
     w.pay(&w.person(), 2, 1, 50);
     let r = w.contract.try_ask_payout(&2, &w.coach, &51, &w.words(""));
     fails!(r, Error::NotEnoughMoney);
@@ -513,6 +531,7 @@ fn no_coin_is_lost_or_made_up() {
             let price = 1 + i128::from(roll(1_000));
             w.contract.start(&Plan { price, goal: 1, ..w.plan() });
         }
+        w.at(START + 5);
         let people: StdVec<Address> = (0..5).map(|_| w.person()).collect();
         let mut sent = 0;
         for _ in 0..40 {

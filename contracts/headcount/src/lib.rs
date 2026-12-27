@@ -66,10 +66,11 @@ impl Headcount {
         env.storage().instance().extend_ttl(RENEW_BELOW, KEEP);
 
         let organiser = plan.organiser.clone();
+        let started = env.ledger().timestamp();
         save(
             &env,
             &Key::Trip(trip),
-            &Trip { plan, collected: 0, spent: 0, payouts: 0, called_off: false },
+            &Trip { plan, started, collected: 0, spent: 0, payouts: 0, called_off: false },
         );
         TripStarted { trip, organiser }.publish(&env);
         Ok(trip)
@@ -262,7 +263,9 @@ fn judge(
     let Ok(t) = load_trip(env, trip) else {
         return (Verdict::UnknownPlace, 0);
     };
-    if family == 0 || family > t.plan.families {
+    // Trip numbers are easy to guess. Money sent to one before it exists must
+    // not end up in the hands of whoever starts it next.
+    if payment.paid_at <= t.started || family == 0 || family > t.plan.families {
         return (Verdict::UnknownPlace, 0);
     }
     if t.plan.token != *token {

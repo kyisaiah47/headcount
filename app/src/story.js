@@ -13,10 +13,10 @@ export const nameOf = (state, place) =>
   state.ours && CHILDREN[place - 1] ? CHILDREN[place - 1].name : `Place ${place}`;
 
 /** Who has paid in full, who owes, and how much has come in. */
-export function count({ families, plan, spent }) {
+export function count({ families, plan }) {
   const collected = families.reduce((sum, f) => sum + f.paid, 0n);
   const aboard = families.filter((f) => f.paid >= plan.price).length;
-  return { collected, aboard, owing: families.length - aboard, on: collected >= plan.goal, left: collected - spent };
+  return { collected, aboard, owing: families.length - aboard, on: collected >= plan.goal };
 }
 
 export const hasLeft = (state) => Boolean(state.plan) && !state.calledOff && state.spent > 0n;
@@ -38,7 +38,7 @@ export function headline(state) {
   }
   if (state.stage === 'opening' || !state.plan) return { title: 'Getting the coach ready', line: `${state.doing ?? ''}…` };
 
-  const { collected, aboard, owing, on, left: inPot } = count(state);
+  const { collected, aboard, owing, on } = count(state);
   const goal = `${amount(collected)} of ${amount(state.plan.goal)} XLM`;
   if (state.calledOff) {
     const owed = stillOwed(state);
@@ -50,7 +50,7 @@ export function headline(state) {
     return { title: 'The trip is off', line };
   }
   if (hasLeft(state)) {
-    if (inPot > 0n) return { title: 'Off they go', line: `${amount(inPot)} XLM came in later. It is still in the pot.` };
+    if (state.left > 0n) return { title: 'Off they go', line: `${amount(state.left)} XLM came in later. It is still in the pot.` };
     const left = state.families.flatMap((f, i) => (f.paid < state.plan.price ? [nameOf(state, i + 1)] : []));
     return { title: 'Off they go', line: left.length ? missing(left) : 'Everyone paid. Everyone is on board.' };
   }
@@ -83,7 +83,7 @@ export function headline(state) {
 
 const missing = (names) =>
   names.length === 1
-    ? `${names[0]}’s place was never paid.`
+    ? `${names[0]} never paid in full.`
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} never paid in full.`;
 
 /** What became of one payment, for people. */

@@ -44,7 +44,7 @@ export function Receipt({ payment, book, explorer }) {
       {cheat && (
         <p class="verdict">
           {cheat.step === 'trying' && 'Handing in the changed receipt…'}
-          {cheat.step === 'refused' && <><b class="stamp">Refused</b>{cheat.why} Only the real {amount(payment.amount)} counts.</>}
+          {cheat.step === 'refused' && <><b class="stamp">Refused</b>{cheat.why} The real one says {amount(payment.amount)}.</>}
           {cheat.step === 'failed' && cheat.why}
         </p>
       )}

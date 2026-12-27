@@ -1,23 +1,24 @@
 # One full run on testnet
 
-Made by `npm run rehearse` on 2026-12-27, trip 5. Each line links to its transaction.
+Made by `npm run rehearse` on 2026-12-27, trip 12. Each line links to its transaction.
 
 | Step | Transaction | What happened |
 | --- | --- | --- |
-| Trip started | [`b5c849d6…`](https://stellar.expert/explorer/testnet/tx/b5c849d6b315f17cd19357b686c1e112ae93675cb1f743516eb6bdff6220fda6) | number 5 |
-| Part payment by someone else | [`109f5671…`](https://stellar.expert/explorer/testnet/tx/109f56717e4d4a3dd7dd5a87cf322d795ac1e29a5e60492ea746c6a882fe1620) | counted, [paid here](https://stellar.expert/explorer/testnet/tx/a198255073f766f12b45665d9ef70a20895c66ecdd842b056175dbbdb19c1747) |
-| Unknown place goes back | [`f431928a…`](https://stellar.expert/explorer/testnet/tx/f431928af87c8840eb81640367cfeaeda93ba421ed020561609268c286eedaef) | unknown place, [paid here](https://stellar.expert/explorer/testnet/tx/5ae4243b9e1c572a2fd20c7463ff9bfa3b8f95004b485d3cdac87f372e895e69) |
-| First part | [`d8dc08e8…`](https://stellar.expert/explorer/testnet/tx/d8dc08e84db9e11da9b78ceb0f5692c31baff9ddb1c9ba9e6cc5c5e4e6ae3434) | counted, [paid here](https://stellar.expert/explorer/testnet/tx/ef6a2f6445a11a6b9a54c761b953446e5e803e9b4f136051320b79229e6bec2a) |
-| Full payment | [`5fa6284d…`](https://stellar.expert/explorer/testnet/tx/5fa6284d03026fc334310ffb556f9c7d6f7c21d023ad71d25f6d4360005afa6d) | counted, [paid here](https://stellar.expert/explorer/testnet/tx/1a2162e3032a1afddade43fa5097c4262a0e72ed45fdab1aeb18838f8f87774e) |
-| Same receipt twice counts once | [`86f14499…`](https://stellar.expert/explorer/testnet/tx/86f144999fbc41a1f15cf7950c7de5e233cf52d9e6c60901e9d46a08b23e5f7f) |  |
-| Wrong token goes back | [`5c5d6741…`](https://stellar.expert/explorer/testnet/tx/5c5d6741aca083b3f29897ba70aca6b1172e29a1d4e5b8b8b99f9ebe8022f7bb) | wrong token, [paid here](https://stellar.expert/explorer/testnet/tx/e33ec10751dfa7359d04c4f4b1f09edbef2d74714e7e1623d357f54e3bc4f7ad) |
-| Late payment goes back | [`0a6270ce…`](https://stellar.expert/explorer/testnet/tx/0a6270ce82f0b148efbaacd923982fb8a3ed9858bb399ea8ecefaa38573b6a19) | late, [paid here](https://stellar.expert/explorer/testnet/tx/5315f4b0875e62e378ded1bc7dc4d2cd156b6f4fe0b3d89215d519c9929f83fe) |
-| Second part, too much | [`8ec6774d…`](https://stellar.expert/explorer/testnet/tx/8ec6774da3d6331dbc8d17862f4fd35249dbb2bd94998c2cf44decae8b7d0fe3) | counted in part, [paid here](https://stellar.expert/explorer/testnet/tx/5f58dbc5f0d778f6016b95ddc0d33f19b82b74a2d2f4ded8001ae3dd36b0bbf1) |
-| Paying a full place goes back | [`bbdd940a…`](https://stellar.expert/explorer/testnet/tx/bbdd940a4641bbdbae7bba6ae2b4d4cc5fa135e95fcfd03d848ddf958fde8f8f) | already paid, [paid here](https://stellar.expert/explorer/testnet/tx/f7deb9e578adea036eacb15660f65a7cfca23f9a09bbed87f88588fa89b15c16) |
-| Payout asked | [`b2ced04a…`](https://stellar.expert/explorer/testnet/tx/b2ced04a561c43fc9c9e6ee6b6c92a8b4c45959a47adcacfcc2e521c89e59f98) | 25 XLM to the coach firm |
-| First approval | [`94462129…`](https://stellar.expert/explorer/testnet/tx/944621295f1d4befa7ddd6c9a54340364317ffeda5cb8206405512ab738b2c61) |  |
-| Second approval sends it | [`e658e9e7…`](https://stellar.expert/explorer/testnet/tx/e658e9e7b2c8c364fd61f00959e4b5b5f29930e1b0e77ce2d18a6d8fcc5dcb8c) |  |
-| Trip called off | [`73816df4…`](https://stellar.expert/explorer/testnet/tx/73816df4b129b1c6e761163aca07b8f1f9dbe28d0479e17ec47521f5b399bb83) |  |
-| Refund for place 1 | [`1bfb622c…`](https://stellar.expert/explorer/testnet/tx/1bfb622c7fa5d36f091f5546b6247d43089af961b7fd11ff6fe2165830b17057) | 10 XLM, half of what was paid |
-| Refund for place 2 | [`96098e84…`](https://stellar.expert/explorer/testnet/tx/96098e849a757149a202a74c772de5e5c70589ae00dce59032339eb9cd907ab5) | 10 XLM, half of what was paid |
-| Refund for place 3 | [`27fb9633…`](https://stellar.expert/explorer/testnet/tx/27fb9633a46392440186cd25a0dfa86363a5d8c0ca12a5042e95edbaeb7459e6) | 5 XLM, half of what was paid |
+| Trip started | [`b3c83b4a…`](https://stellar.expert/explorer/testnet/tx/b3c83b4af599f35298f5639540ddd6e1d4b876b3ced0a4e9db0ffd98a36a62b9) | number 12 |
+| Part payment by someone else | [`2f1eadcd…`](https://stellar.expert/explorer/testnet/tx/2f1eadcded51dde11c73f8e4c5a756b5a6d15706aa88aa97cf36983f273729ed) | counted, [paid here](https://stellar.expert/explorer/testnet/tx/92c8072bec8259a2d5b5041a2db769fa17aba3e86ddd7b2e645709507397fc85) |
+| Money sent before the trip existed goes back | [`58ef3387…`](https://stellar.expert/explorer/testnet/tx/58ef338704970e3c134b05c6815789467a3b79c67c7aeb7cca2fb1897cbe91af) | unknown place, [paid here](https://stellar.expert/explorer/testnet/tx/d68c1c327aa9f3c13cd5ba0903778ef90bda1456d206c4a2a949cd94f12845eb) |
+| Unknown place goes back | [`742ca633…`](https://stellar.expert/explorer/testnet/tx/742ca633640bedfe501f4e6f6c1235ed47a83d3a046bf901e98dcaee89d06a75) | unknown place, [paid here](https://stellar.expert/explorer/testnet/tx/027a322e414e0a88c6d223a32305009ee380548f2452ccd5d97a2ed02e7c0eaa) |
+| Full payment | [`27ca0256…`](https://stellar.expert/explorer/testnet/tx/27ca0256b7fe93bcff7de72d402bb18a785abdcea8d6c060649761967cd3afe4) | counted, [paid here](https://stellar.expert/explorer/testnet/tx/d6d7cb0f7ff75d5ecc1a7f283240ab944523ae8a99c85de6ec86190ec5a9069b) |
+| First part | [`30673d8f…`](https://stellar.expert/explorer/testnet/tx/30673d8ffb006d9800d7a3cf965257ff0cb333e15dc0667fc4c2c05456e723a3) | counted, [paid here](https://stellar.expert/explorer/testnet/tx/3b95b1791fae0a55f1fa9bff29712aad88816551e120aef93ac2e59f0c1f5415) |
+| Same receipt twice counts once | [`89581283…`](https://stellar.expert/explorer/testnet/tx/89581283182f50540f927b919ca94d82a86e5a87da761391d21b6f112df68097) |  |
+| Wrong token goes back | [`29eb9384…`](https://stellar.expert/explorer/testnet/tx/29eb9384c9544b946e0975a14b79857450a306f955da5aa34d7919d725bfd05d) | wrong token, [paid here](https://stellar.expert/explorer/testnet/tx/6097d806795308fb665544cd4cc0ac232f9f49180bbd2d96ffbe771c66804267) |
+| Paying a full place goes back | [`66d61ddd…`](https://stellar.expert/explorer/testnet/tx/66d61dddd48aae59852c4dab6dda744d575a3d129bc334b8c3014edcce718a93) | already paid, [paid here](https://stellar.expert/explorer/testnet/tx/cd209183f6b8ec6b94e4a0eaa136e8f0fb7a1d245e754904ca3a73b136cb801f) |
+| Late payment goes back | [`e4d52125…`](https://stellar.expert/explorer/testnet/tx/e4d521250ee583ecda9a1b6a85511fb3d87adf8866522efdb6149f4dd3655a60) | late, [paid here](https://stellar.expert/explorer/testnet/tx/2f05d60efb4b4f10598a4f2f9b45ea84756d0710211d1e79c74bcb1c29321332) |
+| Second part, too much | [`0d762a01…`](https://stellar.expert/explorer/testnet/tx/0d762a01206f53e30b58663d29890be9a327cf0f61eecf5af2fd8d43f04562f1) | counted in part, [paid here](https://stellar.expert/explorer/testnet/tx/9464178a3cae8a6a945e9642c9ea6561cb12c1bf0656c62968a3e980e0003dfb) |
+| Payout asked | [`98dfa34b…`](https://stellar.expert/explorer/testnet/tx/98dfa34b4294cbce6a4ef450c579cc1e72c3009d1a2e2ce932d6ecf2be05df37) | 25 XLM to the coach firm |
+| First approval | [`c5d40b1e…`](https://stellar.expert/explorer/testnet/tx/c5d40b1ed48729f03fcb8c66f9fa26def2dbbbd01e1ebabd8f25aa2f82dac140) |  |
+| Second approval sends it | [`b2ee837c…`](https://stellar.expert/explorer/testnet/tx/b2ee837ce9eaa554fb65d66238375ab095656bd4bd9aba5a468c935e411f3192) |  |
+| Trip called off | [`24aef3df…`](https://stellar.expert/explorer/testnet/tx/24aef3dff71fca4cf3d696d82c9e3691c465c4c83be7424abf3f77b5dd42695a) |  |
+| Refund for place 1 | [`8232bb59…`](https://stellar.expert/explorer/testnet/tx/8232bb5904cca7d6822e24b7377b611c20bb9649f3fb6782e176555abc02a582) | 10 XLM, half of what was paid |
+| Refund for place 2 | [`28c79343…`](https://stellar.expert/explorer/testnet/tx/28c7934354826ba5a0563762b215c0b62b640ed7b0990ebe0a7644f5c4838859) | 10 XLM, half of what was paid |
+| Refund for place 3 | [`b89eebf7…`](https://stellar.expert/explorer/testnet/tx/b89eebf7a662af5e090413398a7dc91298ce178e776de9e44d0defeb3072930c) | 5 XLM, half of what was paid |
