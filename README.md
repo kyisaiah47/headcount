@@ -4,7 +4,7 @@
 
 ![The coach, half full, with name tags for the families who still owe](docs/boarding.jpg)
 
-[Play it](https://kyisaiah47.dev/hackathons/headcount/) (real testnet transactions, no wallet needed)
+[Play it](https://kyisaiah47.dev/hackathons/headcount/) (real testnet transactions, no wallet needed) · [Watch the film](https://youtu.be/FQ3vBNjqDYc) (76 seconds)
 
 A school trip costs 20 XLM a child, and the coach goes once the pot holds enough for the places it needs. Every family gets its own payment address. Each payment is counted for the right child, by the contract, with no server to trust.
 
