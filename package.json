@@ -4,6 +4,36 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "dependencies": { "@stellar/stellar-sdk": "17.4.0" }
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@fontsource-variable/shantell-sans": "6.0.1",
+    "@fontsource/andika": "6.0.1",
+    "@fontsource/young-serif": "6.0.1",
+    "@stellar/stellar-sdk": "17.4.0",
+    "buffer": "6.0.3",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  },
+  "description": "A group trip pot on Stellar that knows by itself who paid",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "build": "vite build",
+    "test": "npm run test:js && cargo test",
+    "test:js": "node --test \"test/*.test.js\"",
+    "test:app": "node scripts/play.js",
+    "rehearse": "node scripts/rehearse.js",
+    "build:contracts": "stellar contract build",
+    "deploy": "node scripts/deploy.js"
+  },
+  "overrides": {
+    "axios": "^1.21.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kyisaiah47/headcount.git"
+  }
 }
