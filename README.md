@@ -58,7 +58,7 @@ There are two contracts, so others can use the first without the second:
 - **Postmark** proves that a token payment happened: who paid, which address, how much, and when. It holds no money and has no owner.
 - **Headcount** is the pot. It counts part payments, sends back anything that isn't owed, needs two agreed people to approve a payout to a payee fixed at the start, and returns each family's share if the trip is off.
 
-## Run it
+## How to run
 
 You need [Node](https://nodejs.org) 22.12 or newer.
 

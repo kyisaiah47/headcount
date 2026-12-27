@@ -173,6 +173,10 @@ small { font-size: 0.86rem; color: var(--soft); }
   .sky { padding: 14px 16px 0; }
   .sheet { padding: 20px 20px 32px; animation-name: arrive; }
   .slip { padding: 14px 18px; bottom: 14px; grid-template-columns: 1fr; gap: 10px; }
+  .bar { padding: 0 12px 14px; }
+  .bar nav { gap: 20px; }
+  .bar .ticket { padding: 0 1.2em; font-size: 1.25rem; }
+  .cheque .line { min-height: 74px; }
   .tag { font-size: 0.8rem; padding: 0 6px 1px; }
   .tag.aboard { font-size: 0.68rem; padding: 0 3px; }
 }
