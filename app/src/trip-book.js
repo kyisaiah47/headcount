@@ -77,7 +77,7 @@ export class TripBook {
     this.keys = Object.fromEntries(Object.entries(keys).map(([who, s]) => [who, Keypair.fromSecret(s)]));
     this.from = from;
     this.beads = beads;
-    // A payment without a hash never left this browser.
+    // A payment without a hash may still have gone through. If so, look() finds it.
     const payments = state.payments.filter((p) => p.hash).map((p) => ({ ...p, justNow: false }));
     this.set({ ...state, payments });
     payments.filter((p) => p.step !== 'done').forEach((p) => this.collect(p));
@@ -300,9 +300,11 @@ export class TripBook {
     if (trip !== this.state.trip) return;
     const news = [];
     for (const found of payments) {
-      // Ours are still being sent when the network first shows them.
-      if (this.isOurs(found.from) || this.state.payments.some((p) => p.hash === found.hash)) continue;
-      news.push({ ...found, id: found.hash, by: found.place, step: 'signing', outside: true });
+      if (this.state.payments.some((p) => p.hash === found.hash)) continue;
+      const ours = this.familyOf(found.from);
+      // The network can show a payment before this page has heard that it went through.
+      if (this.state.payments.some((p) => p.step === 'sending' && p.by === ours)) continue;
+      news.push({ ...found, id: found.hash, by: ours ?? found.place, step: 'signing', outside: !ours });
     }
     if (news.length) this.set({ payments: [...this.state.payments, ...news] });
     for (const h of handled) {
@@ -316,8 +318,10 @@ export class TripBook {
     if (news.length > waiting.length || handled.length) await this.refresh();
   }
 
-  isOurs(address) {
-    return Object.values(this.keys).some((k) => k.publicKey() === address);
+  /** The place of the family that holds this account, if it is one of this page's. */
+  familyOf(address) {
+    const place = CHILDREN.findIndex((_, i) => this.keys[`family${i + 1}`]?.publicKey() === address) + 1;
+    return place || undefined;
   }
 
   /** An account that only pays network fees. */

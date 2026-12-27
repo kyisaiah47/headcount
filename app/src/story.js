@@ -108,10 +108,10 @@ export function tagNote(state, place) {
   if (last?.step === 'sending') return 'Paying';
   if (last?.step === 'signing') return `${Math.min(last.signers?.length ?? 0, 2)} of 2 signed`;
   if (last?.step === 'checking') return 'Checking';
+  if (family.paid >= state.plan.price) return last?.returned ? `${amount(last.returned)} back` : null;
   if (last?.verdict === 'wrong token') return 'Wrong token';
   if (last?.verdict === 'unknown place') return 'Wrong address';
   if (last?.verdict === 'late') return 'Too late';
-  if (family.paid >= state.plan.price) return last?.returned ? `${amount(last.returned)} back` : null;
   return family.paid ? `Owes ${amount(state.plan.price - family.paid)}` : null;
 }
 

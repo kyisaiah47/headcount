@@ -12,7 +12,7 @@ A school trip costs 20 XLM a child, and the coach goes if enough places are paid
 
 One person collects the money for a trip and keeps the list of who paid. The list goes wrong, or the money does. In 2022 a San Diego travel agent was [charged with taking more than $415,000](https://timesofsandiego.com/crime/2022/12/06/san-diego-travel-agent-charged-with-embezzling-funds-for-canceled-school-trips/) from cancelled trips at nine schools, and pleaded not guilty.
 
-A smart contract could hold the pot, but **a Stellar contract is not told when money arrives.** It can read its balance. It cannot see who sent a payment, or which payment address they used. Protocol 30's payment addresses (`W…`) put a number on every payment, but that number is only in the payment's event, and contracts can't read events. So apps run a server that watches the events and tells the contract who paid, and everyone trusts that server.
+A smart contract could hold the pot, but **a Stellar contract is not told when money arrives.** It can read its balance. It cannot see who sent a payment, or which payment address they used. Protocol 30's payment addresses (`W…`) put a number on every payment, but that number is only in the payment's event, and contracts can't read events. So apps run a server that watches the events and tells the contract who paid, and everyone trusts that server. Two real examples: [Equillar](https://dev.to/icolomina/how-equillar-uses-stellar-muxed-accounts-4fhi) runs "a periodic process" that searches for incoming payments and matches each to a list, and [Cards402](https://github.com/CTX-com/Cards402) has a "backend watcher".
 
 Headcount removes the server.
 
@@ -33,6 +33,26 @@ flowchart LR
 
 Change one digit and a hash no longer matches. In the app you can try: open a child who has paid and press **Cheat**.
 
+### Ways to cheat, and the test that refuses each
+
+The contract tests start from a payment recorded on testnet, then try to break it.
+
+| Someone tries to | Refused in |
+| --- | --- |
+| Change the amount, the payer or the place | `any_change_to_the_events_is_caught` |
+| Point the receipt at a different transaction | `pointing_at_another_transaction_is_caught` |
+| Leave out a ledger header | `a_gap_in_the_headers_is_caught` |
+| Use one validator's signature twice | `one_validator_is_not_enough_even_twice` |
+| Sign with a key that isn't a listed validator | `a_stranger_cannot_vouch` |
+| Hide a fake payment inside another transaction's data | `a_hash_planted_in_an_offer_is_not_a_receipt` |
+| Hand in the same receipt twice | `a_receipt_works_once` |
+| Pay with a worthless token | `another_token_goes_back` |
+| Block a place with many tiny payments | `tiny_payments_cannot_block_a_place` |
+| Spend one trip's money on another | `one_trip_cannot_spend_anothers_money` |
+| Pay out with only one approval | `a_payout_needs_two_approvals` |
+
+`no_coin_is_lost_or_made_up` makes 60 random runs of payments, payouts, refunds and call-offs, and checks after every step that the pot adds up to the last coin.
+
 There are two contracts, so others can use the first without the second:
 
 - **Postmark** proves that a token payment happened: who paid, which address, how much, and when. It holds no money and has no owner.
@@ -52,7 +72,7 @@ To check the rest:
 
 | Command | What it does | Needs |
 | --- | --- | --- |
-| `npm run test:js` | 22 unit tests, including a real recorded payment | Node |
+| `npm run test:js` | 23 unit tests, including a real recorded payment | Node |
 | `cargo test` | 39 contract tests, including forged receipts | Rust |
 | `npm run test:app` | Plays the whole app on testnet, about 2.5 minutes | Node |
 | `npm run rehearse` | Every contract path on testnet, about 2 minutes, prints each transaction | Node |

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { Keypair } from '@stellar/stellar-sdk';
 import { ContractError } from '../lib/chain.js';
 import { XLM, amount } from '../app/src/money.js';
 import { headline, sceneState, tagNote, verdictLine } from '../app/src/story.js';
@@ -54,6 +55,7 @@ test('a tag says what is owed, or what went wrong', () => {
   const wrong = trip([family(0)], { payments: [{ by: 1, step: 'done', verdict: 'wrong token' }] });
   assert.equal(tagNote(wrong, 1), 'Wrong token');
   assert.equal(tagNote(trip([family(20)]), 1), null);
+  assert.equal(tagNote({ ...wrong, families: [family(20)] }, 1), null);
 });
 
 test('each verdict has its own words', () => {
@@ -75,4 +77,21 @@ test('each line of the record says how much and for whom', () => {
     'The pot counted 20 XLM for Dev and sent 15 XLM back',
     'The pot sent 20 of another token back to Femi',
   ]);
+});
+
+test('a payment sent just before a reload is still found', async () => {
+  const book = new TripBook(JSON.parse(fs.readFileSync(new URL('../networks/testnet.json', import.meta.url))));
+  book.keys = { family2: Keypair.random() };
+  const from = book.keys.family2.publicKey();
+  book.inbox = { since: async () => ({ payments: [{ hash: 'h', from, place: 2 }], handled: [], next: 30 }) };
+  const taken = [];
+  book.collect = (p) => taken.push(p);
+
+  book.set({ trip: 1, payments: [{ id: 'x', by: 2, step: 'sending' }] });
+  await book.look();
+  assert.equal(taken.length, 0, 'this page is still sending it');
+
+  book.set({ payments: [] });
+  await book.look();
+  assert.deepEqual([taken[0].hash, taken[0].by, taken[0].outside], ['h', 2, false]);
 });
